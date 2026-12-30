@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>暗影保險箱 · 本機私密加密工具</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-glow-1: rgba(16, 185, 129, 0.12);
+      --bg-glow-2: rgba(6, 182, 212, 0.1);
+      --card: rgba(19, 26, 39, 0.84);
+      --card-solid: #131a27;
+      --card-inner: #0d131f;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.3);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --cyan: #06b6d4;
+      --cyan-dim: rgba(6, 182, 212, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-dim: rgba(244, 63, 94, 0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Hiragino Sans", "Apple SD Gothic Neo", "Noto Sans", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(ellipse 75% 45% at 20% -10%, var(--bg-glow-1), transparent 60%),
+        radial-gradient(ellipse 65% 40% at 85% 5%, var(--bg-glow-2), transparent 55%),
+        radial-gradient(ellipse 55% 35% at 50% 100%, rgba(16, 185, 129, 0.06), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(11, 15, 23, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(6, 182, 212, 0.2));
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #fff;
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .status-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--emerald-dim);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      color: #6ee7b7;
+    }
+
+    .status-pill.cyan {
+      background: var(--cyan-dim);
+      border-color: rgba(6, 182, 212, 0.34);
+      color: #67e8f9;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 2.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 20px 56px;
+    }
+
+    /* Privacy Reminder Bar */
+    .privacy-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.24);
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      margin-bottom: 20px;
+    }
+
+    .privacy-bar svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: #34d399;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      background: rgba(19, 26, 39, 0.8);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+
+    .nav-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .nav-tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.18));
+      border-color: rgba(16, 185, 129, 0.48);
+      box-shadow: 0 4px 18px rgba(16, 185, 129, 0.14);
+    }
+
+    .tab-panel { display: none; animation: fadeIn 0.22s ease; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Mode Switch */
+    .mode-switch-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .mode-switch {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 5px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      min-width: 280px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 9px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #061311;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    }
+
+    .card + .card { margin-top: 18px; }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #f8fafc;
+    }
+
+    .card-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    /* Form Controls */
+    label.field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 7px;
+      gap: 8px;
+    }
+
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--card-inner);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.94rem;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus, input[type="text"]:focus, input[type="password"]:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.6;
+    }
+
+    textarea.output-mono {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      word-break: break-all;
+      color: #6ee7b7;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input { padding-right: 44px; }
+
+    .eye-btn {
+      position: absolute;
+      right: 7px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .eye-btn:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Strength Meter */
+    .strength-box {
+      margin-top: 12px;
+      background: rgba(13, 19, 31, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .strength-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 7px;
+    }
+
+    .strength-track {
+      height: 7px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    /* Buttons */
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      color: #051311;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.26);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.36);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.92);
+      border-color: #64748b;
+    }
+
+    .btn-danger {
+      background: var(--rose-dim);
+      border-color: rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(244, 63, 94, 0.24);
+    }
+
+    .btn-sm {
+      font-size: 0.8rem;
+      padding: 6px 11px;
+      border-radius: 8px;
+    }
+
+    .btn-lg {
+      font-size: 0.96rem;
+      padding: 13px 22px;
+      border-radius: 12px;
+      width: 100%;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed rgba(148, 163, 184, 0.32);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(13, 19, 31, 0.6);
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .dropzone-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(6, 182, 212, 0.32);
+      display: grid;
+      place-items: center;
+      color: #67e8f9;
+    }
+
+    .dropzone h3 {
+      font-size: 1rem;
+      margin-bottom: 5px;
+      color: #f8fafc;
+    }
+
+    .dropzone p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* File Info & Media Preview */
+    .file-card {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      background: var(--card-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .file-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      display: grid;
+      place-items: center;
+      color: #34d399;
+      flex-shrink: 0;
+    }
+
+    .file-info { flex: 1; min-width: 190px; }
+
+    .file-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      word-break: break-all;
+      margin-bottom: 4px;
+    }
+
+    .file-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .media-preview {
+      margin-top: 14px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #06090f;
+      text-align: center;
+      padding: 8px;
+    }
+
+    .media-preview img, .media-preview video {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .media-preview audio {
+      width: 100%;
+      margin: 6px 0;
+    }
+
+    /* Pills & Alerts */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border-strong);
+      color: #cbd5e1;
+    }
+
+    .pill-emerald {
+      background: var(--emerald-dim);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    .pill-cyan {
+      background: var(--cyan-dim);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: #67e8f9;
+    }
+
+    .alert {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      margin-top: 14px;
+      border: 1px solid;
+    }
+
+    .alert-error {
+      background: var(--rose-dim);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fecdd3;
+    }
+
+    .alert-warning {
+      background: var(--amber-dim);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+
+    .alert-info {
+      background: var(--cyan-dim);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: #cffafe;
+    }
+
+    /* Spinner */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(5, 19, 17, 0.3);
+      border-top-color: #051311;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 90vw;
+    }
+
+    .toast {
+      background: #131a27;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #f8fafc;
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: toastIn 0.22s ease;
+    }
+
+    .toast.warn { border-color: rgba(245, 158, 11, 0.5); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Footer */
+    .footer {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 20px 40px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .hidden { display: none !important; }
+    .mt-2 { margin-top: 8px; }
+    .mt-3 { margin-top: 12px; }
+    .mt-4 { margin-top: 16px; }
+    .mt-5 { margin-top: 20px; }
+
+    @media (max-width: 720px) {
+      .nav-tabs, .grid-2 { grid-template-columns: 1fr; }
+      .topbar-inner { padding: 12px 16px; }
+      .container { padding: 16px 14px 40px; }
+      .card { padding: 16px; }
+      .mode-switch { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <rect x="9" y="10" width="6" height="5" rx="1"/>
+            <path d="M10 10V8a2 2 0 1 1 4 0v2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">暗影保險箱</div>
+          <div class="brand-sub">本機私密文字、照片與影片加密工具</div>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span class="status-pill"><span class="pulse-dot"></span>離線本機運作</span>
+        <span class="status-pill cyan">資料不離開裝置</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="browser-support-alert" class="hidden"></div>
+
+    <!-- Privacy Notice -->
+    <div class="privacy-bar" role="note">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      </svg>
+      <span>所有加密與還原都在您的裝置內完成，忘記密碼將無法透過任何方式找回，請務必妥善保存。</span>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="功能選單">
+      <button type="button" class="nav-tab active" data-tab="text">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        文字加密 / 解密
+      </button>
+      <button type="button" class="nav-tab" data-tab="file">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        照片 / 影片 / 檔案
+      </button>
+    </nav>
+
+    <!-- ==================== TAB 1: TEXT ==================== -->
+    <section id="tab-text" class="tab-panel active">
+      <div class="mode-switch-wrap">
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="mode-btn active" data-text-mode="encrypt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            加密文字
+          </button>
+          <button type="button" class="mode-btn" data-text-mode="decrypt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+            解密文字
+          </button>
+        </div>
+      </div>
+
+      <!-- Text Input Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="text-input-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>輸入要加密的文字</span>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-fill-multilang">填入多國語言測試</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-text-paste">貼上</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-text-clear">清除</button>
+          </div>
+        </div>
+
+        <textarea id="text-input" dir="auto" placeholder="支援各國語言與表情符號，請在此輸入要加密的內容..."></textarea>
+        <div class="card-meta mt-2" id="text-input-count" style="text-align:right;">0 字</div>
+
+        <div class="grid-2 mt-4" id="text-pw-grid">
+          <div>
+            <label class="field-label" for="text-pw">設定密碼</label>
+            <div class="input-wrap">
+              <input type="password" id="text-pw" dir="auto" placeholder="輸入密碼（支援各國語言）..." autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pw="text-pw" aria-label="顯示或隱藏密碼"></button>
+            </div>
+          </div>
+          <div id="text-pw2-wrap">
+            <label class="field-label" for="text-pw2">
+              <span>確認密碼（選填）</span>
+              <span id="text-pw-match" style="font-size:0.75rem;"></span>
+            </label>
+            <div class="input-wrap">
+              <input type="password" id="text-pw2" dir="auto" placeholder="再次輸入相同密碼..." autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pw="text-pw2" aria-label="顯示或隱藏確認密碼"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="strength-box" id="text-strength-box">
+          <div class="strength-top">
+            <span id="text-pw-label" style="color:var(--text-muted);">密碼強度：尚未輸入</span>
+          </div>
+          <div class="strength-track">
+            <div class="strength-fill" id="text-pw-bar"></div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-text-action">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            立即加密文字
+          </button>
+        </div>
+        <div id="text-error"></div>
+      </div>
+
+      <!-- Text Output Card -->
+      <div class="card hidden" id="text-output-card">
+        <div class="card-header">
+          <div class="card-title" style="color:#6ee7b7;" id="text-output-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span>加密完成</span>
+          </div>
+          <span class="pill pill-emerald" id="text-output-meta">原文 0 字 → 加密結果 0 字</span>
+        </div>
+        <textarea id="text-output" dir="auto" readonly style="min-height:130px;"></textarea>
+        <div class="btn-row mt-4">
+          <button type="button" class="btn btn-primary" id="btn-copy-text-output">一鍵複製結果</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: FILE / MEDIA ==================== -->
+    <section id="tab-file" class="tab-panel">
+      <div class="mode-switch-wrap">
+        <div class="mode-switch" role="tablist">
+          <button type="button" class="mode-btn active" data-file-mode="encrypt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            加密檔案
+          </button>
+          <button type="button" class="mode-btn" data-file-mode="decrypt">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+            還原檔案
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title" id="file-card-title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#67e8f9" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>選擇要加密的照片、影片或檔案</span>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm hidden" id="btn-file-clear">清除重選</button>
+        </div>
+
+        <div class="dropzone" id="file-dropzone">
+          <input type="file" id="file-input" class="hidden" accept="image/*,video/*,audio/*,*/*" />
+          <div class="dropzone-icon" id="file-dropzone-icon">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </div>
+          <h3 id="file-dropzone-title">拖曳檔案到此處，或點擊選擇</h3>
+          <p id="file-dropzone-desc">支援照片、影片、音訊與任意檔案，加密後將隱藏原檔名與內容，無密碼無法還原</p>
+        </div>
+
+        <div class="alert alert-info" style="margin-top:12px;">
+          <span>提醒：若選擇非常大的影片檔案（例如超過 200 MB），處理速度與穩定性將取決於您的裝置可用記憶體。</span>
+        </div>
+
+        <div id="file-selected-info" class="hidden"></div>
+        <div id="file-size-warning" class="hidden"></div>
+
+        <div class="grid-2 mt-4" id="file-pw-grid">
+          <div>
+            <label class="field-label" for="file-pw">設定密碼</label>
+            <div class="input-wrap">
+              <input type="password" id="file-pw" dir="auto" placeholder="輸入密碼（支援各國語言）..." autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pw="file-pw" aria-label="顯示或隱藏密碼"></button>
+            </div>
+          </div>
+          <div id="file-pw2-wrap">
+            <label class="field-label" for="file-pw2">
+              <span>確認密碼（選填）</span>
+              <span id="file-pw-match" style="font-size:0.75rem;"></span>
+            </label>
+            <div class="input-wrap">
+              <input type="password" id="file-pw2" dir="auto" placeholder="再次輸入相同密碼..." autocomplete="new-password" />
+              <button type="button" class="eye-btn" data-toggle-pw="file-pw2" aria-label="顯示或隱藏確認密碼"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="strength-box" id="file-strength-box">
+          <div class="strength-top">
+            <span id="file-pw-label" style="color:var(--text-muted);">密碼強度：尚未輸入</span>
+          </div>
+          <div class="strength-track">
+            <div class="strength-fill" id="file-pw-bar"></div>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <button type="button" class="btn btn-primary btn-lg" id="btn-file-action">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            加密並鎖定檔案
+          </button>
+        </div>
+        <div id="file-error"></div>
+      </div>
+
+      <!-- File Encrypt Result Card -->
+      <div class="card hidden" id="file-encrypt-result">
+        <div class="card-header">
+          <div class="card-title" style="color:#6ee7b7;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            檔案加密鎖定完成
+          </div>
+        </div>
+        <div class="file-card" style="margin-top:0;">
+          <div class="file-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div class="file-info">
+            <div class="file-name" id="encrypt-out-name"></div>
+            <div class="file-meta-row" id="encrypt-out-sizes"></div>
+          </div>
+        </div>
+        <div class="alert alert-warning">
+          <span>此加密檔案在未搭配本工具與正確密碼的情況下，任何人都無法直接開啟、預覽或得知原本的檔名與內容。</span>
+        </div>
+        <div class="btn-row mt-4">
+          <button type="button" class="btn btn-primary" id="btn-download-locked">下載加密檔案</button>
+        </div>
+      </div>
+
+      <!-- File Decrypt Result Card -->
+      <div class="card hidden" id="file-decrypt-result">
+        <div class="card-header">
+          <div class="card-title" style="color:#6ee7b7;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            檔案還原成功
+          </div>
+        </div>
+        <div class="file-card" style="margin-top:0;">
+          <div class="file-icon-box">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div class="file-info">
+            <div class="file-name" dir="auto" id="decrypt-out-name"></div>
+            <div class="file-meta-row" id="decrypt-out-meta"></div>
+          </div>
+        </div>
+        <div id="decrypt-media-preview" class="hidden"></div>
+        <div class="btn-row mt-4">
+          <button type="button" class="btn btn-primary" id="btn-download-restored">下載還原檔案</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    暗影保險箱 · 本機離線處理，不傳送至任何伺服器 · 高強度密碼保護，無密碼無法還原 · 支援各國語言與表情符號
+  </footer>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (id) => document.getElementById(id);
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder("utf-8", { fatal: true });
+
+      const EYE_OPEN_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+      const EYE_OFF_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+      // Magic header for locked files: "SV01"
+      const FILE_MAGIC = new Uint8Array([0x53, 0x56, 0x30, 0x31]);
+      const ITERATIONS = 310000;
+      const SALT_LEN = 16;
+      const IV_LEN = 12;
+
+      const MULTILANG_SAMPLE =
+        "繁體中文：這是私密測試訊息！\n" +
+        "English: Secret vault message.\n" +
+        "日本語：秘密のメッセージです。\n" +
+        "한국어: 비밀 메시지 테스트입니다.\n" +
+        "العربية: هذه رسالة سرية للاختبار\n" +
+        "Русский: Секретное сообщение.\n" +
+        "ไทย: ข้อความลับสำหรับทดสอบ\n" +
+        "Français / Español: Café, résumé, naïve, ¡Hola!\n" +
+        "Emoji: 🔐🛡️🎉👨‍👩‍👧‍👦🇹🇼";
+
+      // Browser support check
+      if (!window.crypto || !window.crypto.subtle) {
+        const alertBox = $("browser-support-alert");
+        alertBox.classList.remove("hidden");
+        alertBox.innerHTML = `<div class="alert alert-error" style="margin-bottom:16px;"><span>目前的瀏覽器環境不支援本機安全處理功能，請更新瀏覽器或改用現代瀏覽器開啟此檔案。</span></div>`;
+      }
+
+      // App State
+      let textMode = "encrypt";
+      let fileMode = "encrypt";
+      let selectedFile = null;
+      let lockedBlob = null;
+      let lockedFileName = "";
+      let restoredBlob = null;
+      let restoredMeta = null;
+      let previewObjectUrl = null;
+
+      // Utility Functions
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (s) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[s]));
+      }
+
+      function showToast(msg, type = "ok") {
+        const box = $("toast-container");
+        const el = document.createElement("div");
+        el.className = "toast" + (type === "warn" ? " warn" : "");
+        const dotColor = type === "warn" ? "#f59e0b" : "#10b981";
+        el.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${dotColor};flex-shrink:0;"></span><span>${escapeHtml(msg)}</span>`;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = "0";
+          el.style.transform = "translateY(8px)";
+          el.style.transition = "all 0.2s ease";
+          setTimeout(() => el.remove(), 220);
+        }, 2500);
+      }
+
+      function renderAlert(container, msg, type = "error") {
+        container.innerHTML = `<div class="alert alert-${type}"><span>${escapeHtml(msg)}</span></div>`;
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return "0 B";
+        const k = 1024;
+        const sizes = ["B", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return (bytes / Math.pow(k, i)).toFixed(i === 0 ? 0 : 2) + " " + sizes[i];
+      }
+
+      function buildNeutralFilename() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+        return `vault-${stamp}.locked`;
+      }
+
+      function revokePreviewUrl() {
+        if (previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      async function copyToClipboard(text) {
+        if (!text) return false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {}
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      }
+
+      const yieldUI = () => new Promise((resolve) => setTimeout(resolve, 25));
+
+      // Password strength evaluation
+      function evaluatePassword(pw) {
+        if (!pw) return { label: "尚未輸入", color: "#475569", pct: 0 };
+        let pool = 0;
+        if (/[a-z]/.test(pw)) pool += 26;
+        if (/[A-Z]/.test(pw)) pool += 26;
+        if (/[0-9]/.test(pw)) pool += 10;
+        if (/[^A-Za-z0-9]/.test(pw)) pool += 32;
+        if (/[^\x00-\x7F]/.test(pw)) pool += 40;
+        const score = pw.length * Math.log2(Math.max(pool, 1));
+        if (score < 40) return { label: "弱", color: "#f43f5e", pct: 25 };
+        if (score < 65) return { label: "中", color: "#f59e0b", pct: 50 };
+        if (score < 90) return { label: "強", color: "#06b6d4", pct: 75 };
+        return { label: "極強", color: "#10b981", pct: 100 };
+      }
+
+      function updateStrengthUI(pwEl, pw2El, labelEl, barEl, matchEl) {
+        const res = evaluatePassword(pwEl.value);
+        labelEl.textContent = `密碼強度：${res.label}`;
+        labelEl.style.color = pwEl.value ? res.color : "var(--text-muted)";
+        barEl.style.width = res.pct + "%";
+        barEl.style.backgroundColor = res.color;
+
+        if (!pw2El.value) {
+          matchEl.textContent = "";
+        } else if (pwEl.value === pw2El.value) {
+          matchEl.textContent = "✓ 密碼一致";
+          matchEl.style.color = "#10b981";
+        } else {
+          matchEl.textContent = "✗ 不一致";
+          matchEl.style.color = "#f43f5e";
+        }
+      }
+
+      // Standard Base64 helpers (chunked to avoid call-stack limits on large strings)
+      function bytesToBase64(bytes) {
+        const chunkSize = 0x8000;
+        let binary = "";
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function base64ToBytes(str) {
+        const binary = atob(str);
+        const out = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          out[i] = binary.charCodeAt(i);
+        }
+        return out;
+      }
+
+      // ==================== ORIGINAL CORE PIPELINE (Internal Only) ====================
+      async function deriveKey(password, salt, usage) {
+        const normalizedPassword = password.normalize("NFC");
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          encoder.encode(normalizedPassword),
+          { name: "PBKDF2" },
+          false,
+          ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          {
+            name: "PBKDF2",
+            salt,
+            iterations: ITERATIONS,
+            hash: "SHA-256"
+          },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          usage
+        );
+      }
+
+      async function encryptText(plaintext, password) {
+        const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+        const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+        const key = await deriveKey(password, salt, ["encrypt"]);
+        const plainBytes = encoder.encode(plaintext);
+
+        const cipherBuf = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv, tagLength: 128 },
+          key,
+          plainBytes
+        );
+        const cipherBytes = new Uint8Array(cipherBuf);
+
+        const packed = new Uint8Array(SALT_LEN + IV_LEN + cipherBytes.length);
+        packed.set(salt, 0);
+        packed.set(iv, SALT_LEN);
+        packed.set(cipherBytes, SALT_LEN + IV_LEN);
+        return bytesToBase64(packed);
+      }
+
+      async function decryptText(inputText, password) {
+        let clean = inputText.trim().replace(/\s+/g, "");
+        // Strip optional legacy prefixes if pasted
+        clean = clean.replace(/^SV1:/i, "").replace(/^SV:/i, "");
+        if (!clean) throw new Error("empty");
+
+        const packed = base64ToBytes(clean);
+        if (packed.length < SALT_LEN + IV_LEN + 16) throw new Error("invalid");
+
+        const salt = packed.subarray(0, SALT_LEN);
+        const iv = packed.subarray(SALT_LEN, SALT_LEN + IV_LEN);
+        const cipherBytes = packed.subarray(SALT_LEN + IV_LEN);
+
+        const key = await deriveKey(password, salt, ["decrypt"]);
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv, tagLength: 128 },
+          key,
+          cipherBytes
+        );
+        return decoder.decode(new Uint8Array(plainBuf));
+      }
+
+      async function encryptFile(file, password) {
+        const salt = crypto.getRandomValues(new Uint8Array(SALT_LEN));
+        const iv = crypto.getRandomValues(new Uint8Array(IV_LEN));
+        const key = await deriveKey(password, salt, ["encrypt"]);
+
+        const metaObj = {
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size
+        };
+        const metaBytes = encoder.encode(JSON.stringify(metaObj));
+        const fileBytes = new Uint8Array(await file.arrayBuffer());
+
+        const payload = new Uint8Array(4 + metaBytes.length + fileBytes.length);
+        new DataView(payload.buffer).setUint32(0, metaBytes.length, false);
+        payload.set(metaBytes, 4);
+        payload.set(fileBytes, 4 + metaBytes.length);
+
+        const cipherBuf = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv, tagLength: 128 },
+          key,
+          payload
+        );
+        const cipherBytes = new Uint8Array(cipherBuf);
+
+        const output = new Uint8Array(FILE_MAGIC.length + SALT_LEN + IV_LEN + cipherBytes.length);
+        let offset = 0;
+        output.set(FILE_MAGIC, offset); offset += FILE_MAGIC.length;
+        output.set(salt, offset); offset += SALT_LEN;
+        output.set(iv, offset); offset += IV_LEN;
+        output.set(cipherBytes, offset);
+
+        return new Blob([output], { type: "application/octet-stream" });
+      }
+
+      async function decryptFile(file, password) {
+        const data = new Uint8Array(await file.arrayBuffer());
+        const minSize = FILE_MAGIC.length + SALT_LEN + IV_LEN + 16;
+        if (data.length < minSize) throw new Error("invalid");
+
+        for (let i = 0; i < FILE_MAGIC.length; i++) {
+          if (data[i] !== FILE_MAGIC[i]) throw new Error("invalid");
+        }
+
+        let offset = FILE_MAGIC.length;
+        const salt = data.subarray(offset, offset + SALT_LEN); offset += SALT_LEN;
+        const iv = data.subarray(offset, offset + IV_LEN); offset += IV_LEN;
+        const cipherBytes = data.subarray(offset);
+
+        const key = await deriveKey(password, salt, ["decrypt"]);
+        const plainBuf = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv, tagLength: 128 },
+          key,
+          cipherBytes
+        );
+
+        const payload = new Uint8Array(plainBuf);
+        if (payload.length < 4) throw new Error("invalid");
+
+        const metaLen = new DataView(payload.buffer, payload.byteOffset, payload.byteLength).getUint32(0, false);
+        if (4 + metaLen > payload.length) throw new Error("invalid");
+
+        const meta = JSON.parse(decoder.decode(payload.subarray(4, 4 + metaLen)));
+        const fileBytes = payload.subarray(4 + metaLen);
+        const mimeType = meta.type || "application/octet-stream";
+
+        return {
+          meta: {
+            name: meta.name || "restored-file",
+            type: mimeType,
+            size: meta.size ?? fileBytes.length
+          },
+          blob: new Blob([fileBytes], { type: mimeType })
+        };
+      }
+
+      // ==================== UI WIRING ====================
+      // Eye toggle buttons
+      document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+        btn.innerHTML = EYE_OPEN_SVG;
+        btn.addEventListener("click", () => {
+          const inp = $(btn.dataset.togglePw);
+          const show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+        });
+      });
+
+      // Main Tabs
+      document.querySelectorAll(".nav-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".nav-tab").forEach((t) => t.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          tab.classList.add("active");
+          $("tab-" + tab.dataset.tab).classList.add("active");
+        });
+      });
+
+      // -------- TEXT TAB --------
+      const refreshTextPw = () => {
+        if (textMode === "encrypt") {
+          updateStrengthUI($("text-pw"), $("text-pw2"), $("text-pw-label"), $("text-pw-bar"), $("text-pw-match"));
+        }
+      };
+
+      const updateTextCount = () => {
+        $("text-input-count").textContent = `${$("text-input").value.length} 字`;
+      };
+
+      function setTextMode(mode) {
+        textMode = mode;
+        document.querySelectorAll("[data-text-mode]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.textMode === mode);
+        });
+        const isEnc = mode === "encrypt";
+        $("text-input-title").querySelector("span").textContent = isEnc ? "輸入要加密的文字" : "貼上要解密的文字";
+        $("text-input").placeholder = isEnc
+          ? "支援各國語言與表情符號，請在此輸入要加密的內容..."
+          : "請在此貼上先前加密產生的文字...";
+        $("btn-fill-multilang").classList.toggle("hidden", !isEnc);
+        $("text-pw2-wrap").classList.toggle("hidden", !isEnc);
+        $("text-strength-box").classList.toggle("hidden", !isEnc);
+        $("text-pw-grid").style.gridTemplateColumns = isEnc ? "" : "1fr";
+        $("text-pw").placeholder = isEnc ? "輸入密碼（支援各國語言）..." : "輸入當初設定的密碼...";
+        $("btn-text-action").innerHTML = isEnc
+          ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 立即加密文字`
+          : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> 立即還原文字`;
+        $("text-error").innerHTML = "";
+        $("text-output-card").classList.add("hidden");
+        $("text-output").value = "";
+        $("text-pw2").value = "";
+        refreshTextPw();
+      }
+
+      document.querySelectorAll("[data-text-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => setTextMode(btn.dataset.textMode));
+      });
+
+      $("text-input").addEventListener("input", updateTextCount);
+      $("text-pw").addEventListener("input", refreshTextPw);
+      $("text-pw2").addEventListener("input", refreshTextPw);
+
+      $("btn-fill-multilang").addEventListener("click", () => {
+        $("text-input").value = MULTILANG_SAMPLE;
+        updateTextCount();
+        showToast("已填入多國語言測試文字");
+      });
+
+      $("btn-text-paste").addEventListener("click", async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const txt = await navigator.clipboard.readText();
+            $("text-input").value = txt;
+            updateTextCount();
+            showToast("已從剪貼簿貼上");
+            return;
+          }
+        } catch (_) {}
+        $("text-input").focus();
+        showToast("請直接使用 Ctrl+V / 長按貼上", "warn");
+      });
+
+      $("btn-text-clear").addEventListener("click", () => {
+        $("text-input").value = "";
+        $("text-output").value = "";
+        $("text-pw").value = "";
+        $("text-pw2").value = "";
+        $("text-error").innerHTML = "";
+        $("text-output-card").classList.add("hidden");
+        updateTextCount();
+        refreshTextPw();
+        showToast("已清除內容");
+      });
+
+      const runTextAction = async () => {
+        const err = $("text-error");
+        err.innerHTML = "";
+        $("text-output-card").classList.add("hidden");
+
+        const inputVal = $("text-input").value;
+        const pw = $("text-pw").value;
+        const pw2 = $("text-pw2").value;
+
+        if (!inputVal.trim() && textMode === "decrypt") {
+          return renderAlert(err, "請先貼上要解密的內容。");
+        }
+        if (!inputVal) {
+          return renderAlert(err, "請先輸入要加密的文字。");
+        }
+        if (!pw) {
+          return renderAlert(err, "請輸入密碼。");
+        }
+        if (textMode === "encrypt" && pw2 && pw !== pw2) {
+          return renderAlert(err, "兩次輸入的密碼不一致，請重新確認。");
+        }
+
+        const btn = $("btn-text-action");
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> ${textMode === "encrypt" ? "加密處理中..." : "還原處理中..."}`;
+        await yieldUI();
+
+        try {
+          if (textMode === "encrypt") {
+            const result = await encryptText(inputVal, pw);
+            $("text-output-title").querySelector("span").textContent = "加密完成";
+            $("text-output").classList.add("output-mono");
+            $("text-output").value = result;
+            $("text-output-meta").textContent = `原文 ${inputVal.length} 字 → 加密結果 ${result.length} 字`;
+            $("text-output-card").classList.remove("hidden");
+            showToast("文字加密完成");
+          } else {
+            const result = await decryptText(inputVal, pw);
+            $("text-output-title").querySelector("span").textContent = "還原成功";
+            $("text-output").classList.remove("output-mono");
+            $("text-output").value = result;
+            $("text-output-meta").textContent = `共還原 ${result.length} 字`;
+            $("text-output-card").classList.remove("hidden");
+            showToast("文字還原成功");
+          }
+        } catch (_) {
+          renderAlert(
+            err,
+            textMode === "encrypt"
+              ? "加密時發生問題，請再試一次。"
+              : "密碼不正確，或貼上的加密文字不完整／已損毀。"
+          );
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      };
+
+      $("btn-text-action").addEventListener("click", runTextAction);
+      $("text-pw").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && textMode === "decrypt") runTextAction();
+      });
+
+      $("btn-copy-text-output").addEventListener("click", async () => {
+        const ok = await copyToClipboard($("text-output").value);
+        showToast(ok ? "已複製結果到剪貼簿" : "複製失敗，請手動選取複製", ok ? "ok" : "warn");
+      });
+
+      // -------- FILE TAB --------
+      const refreshFilePw = () => {
+        if (fileMode === "encrypt") {
+          updateStrengthUI($("file-pw"), $("file-pw2"), $("file-pw-label"), $("file-pw-bar"), $("file-pw-match"));
+        }
+      };
+
+      function resetFileSelection() {
+        revokePreviewUrl();
+        selectedFile = null;
+        lockedBlob = null;
+        lockedFileName = "";
+        restoredBlob = null;
+        restoredMeta = null;
+        $("file-selected-info").classList.add("hidden");
+        $("file-selected-info").innerHTML = "";
+        $("file-size-warning").classList.add("hidden");
+        $("file-size-warning").innerHTML = "";
+        $("file-encrypt-result").classList.add("hidden");
+        $("file-decrypt-result").classList.add("hidden");
+        $("decrypt-media-preview").classList.add("hidden");
+        $("decrypt-media-preview").innerHTML = "";
+        $("btn-file-clear").classList.add("hidden");
+        $("file-error").innerHTML = "";
+      }
+
+      function setFileMode(mode) {
+        fileMode = mode;
+        document.querySelectorAll("[data-file-mode]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.fileMode === mode);
+        });
+        const isEnc = mode === "encrypt";
+        $("file-card-title").querySelector("span").textContent = isEnc
+          ? "選擇要加密的照片、影片或檔案"
+          : "選擇要還原的加密檔案 (.locked)";
+        $("file-input").accept = isEnc ? "image/*,video/*,audio/*,*/*" : ".locked,*/*";
+        $("file-dropzone-title").textContent = isEnc
+          ? "拖曳檔案到此處，或點擊選擇"
+          : "拖曳 .locked 檔案到此處，或點擊選擇";
+        $("file-dropzone-desc").textContent = isEnc
+          ? "支援照片、影片、音訊與任意檔案，加密後將隱藏原檔名與內容，無密碼無法還原"
+          : "輸入當初設定的密碼後，即可還原原始照片、影片或檔案與原檔名";
+        $("file-pw2-wrap").classList.toggle("hidden", !isEnc);
+        $("file-strength-box").classList.toggle("hidden", !isEnc);
+        $("file-pw-grid").style.gridTemplateColumns = isEnc ? "" : "1fr";
+        $("file-pw").placeholder = isEnc ? "輸入密碼（支援各國語言）..." : "輸入當初設定的密碼...";
+        $("btn-file-action").innerHTML = isEnc
+          ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> 加密並鎖定檔案`
+          : `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg> 解密並還原檔案`;
+        resetFileSelection();
+        $("file-pw2").value = "";
+        refreshFilePw();
+      }
+
+      document.querySelectorAll("[data-file-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => setFileMode(btn.dataset.fileMode));
+      });
+
+      $("file-pw").addEventListener("input", refreshFilePw);
+      $("file-pw2").addEventListener("input", refreshFilePw);
+      $("btn-file-clear").addEventListener("click", () => {
+        resetFileSelection();
+        showToast("已清除檔案選擇");
+      });
+
+      function handleFileSelected(file) {
+        resetFileSelection();
+        selectedFile = file;
+        $("btn-file-clear").classList.remove("hidden");
+
+        const isLocked = file.name.toLowerCase().endsWith(".locked");
+        const iconSvg = isLocked
+          ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+          : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+
+        $("file-selected-info").classList.remove("hidden");
+        $("file-selected-info").innerHTML = `
+          <div class="file-card">
+            <div class="file-icon-box">${iconSvg}</div>
+            <div class="file-info">
+              <div class="file-name" dir="auto">${escapeHtml(file.name)}</div>
+              <div class="file-meta-row">
+                <span class="pill">${formatBytes(file.size)}</span>
+                <span class="pill pill-cyan">${escapeHtml(file.type || (isLocked ? "已鎖定檔案" : "一般檔案"))}</span>
+              </div>
+            </div>
+          </div>`;
+
+        if (file.size > 200 * 1024 * 1024) {
+          $("file-size-warning").classList.remove("hidden");
+          renderAlert(
+            $("file-size-warning"),
+            `此檔案大小為 ${formatBytes(file.size)}（超過 200 MB），處理速度與穩定性取決於您的裝置可用記憶體。`,
+            "warning"
+          );
+        }
+      }
+
+      const dropzone = $("file-dropzone");
+      const fileInput = $("file-input");
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer?.files?.[0]) handleFileSelected(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", () => {
+        if (fileInput.files?.[0]) handleFileSelected(fileInput.files[0]);
+        fileInput.value = "";
+      });
+
+      const runFileAction = async () => {
+        const err = $("file-error");
+        err.innerHTML = "";
+        $("file-encrypt-result").classList.add("hidden");
+        $("file-decrypt-result").classList.add("hidden");
+
+        if (!selectedFile) {
+          return renderAlert(err, fileMode === "encrypt" ? "請先選擇要加密的檔案。" : "請先選擇要還原的 .locked 檔案。");
+        }
+        const pw = $("file-pw").value;
+        const pw2 = $("file-pw2").value;
+        if (!pw) {
+          return renderAlert(err, "請輸入密碼。");
+        }
+        if (fileMode === "encrypt" && pw2 && pw !== pw2) {
+          return renderAlert(err, "兩次輸入的密碼不一致，請重新確認。");
+        }
+
+        const btn = $("btn-file-action");
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> ${fileMode === "encrypt" ? "正在加密鎖定檔案..." : "正在解密還原檔案..."}`;
+        await yieldUI();
+
+        try {
+          if (fileMode === "encrypt") {
+            lockedBlob = await encryptFile(selectedFile, pw);
+            lockedFileName = buildNeutralFilename();
+            $("encrypt-out-name").textContent = lockedFileName;
+            $("encrypt-out-sizes").innerHTML = `
+              <span class="pill">原始大小：${formatBytes(selectedFile.size)}</span>
+              <span class="pill pill-emerald">鎖定後大小：${formatBytes(lockedBlob.size)}</span>`;
+            $("file-encrypt-result").classList.remove("hidden");
+            showToast("檔案已加密鎖定，請點擊下載");
+          } else {
+            const res = await decryptFile(selectedFile, pw);
+            revokePreviewUrl();
+            restoredBlob = res.blob;
+            restoredMeta = res.meta;
+
+            $("decrypt-out-name").textContent = res.meta.name;
+            $("decrypt-out-meta").innerHTML = `
+              <span class="pill pill-emerald">${formatBytes(res.meta.size)}</span>
+              <span class="pill pill-cyan">${escapeHtml(res.meta.type)}</span>`;
+
+            const prev = $("decrypt-media-preview");
+            if (res.meta.type.startsWith("image/") || res.meta.type.startsWith("video/") || res.meta.type.startsWith("audio/")) {
+              previewObjectUrl = URL.createObjectURL(restoredBlob);
+              prev.classList.remove("hidden");
+              if (res.meta.type.startsWith("image/")) {
+                prev.innerHTML = `<div class="media-preview"><img src="${previewObjectUrl}" alt="還原圖片預覽" /></div>`;
+              } else if (res.meta.type.startsWith("video/")) {
+                prev.innerHTML = `<div class="media-preview"><video src="${previewObjectUrl}" controls playsinline></video></div>`;
+              } else {
+                prev.innerHTML = `<div class="media-preview"><audio src="${previewObjectUrl}" controls></audio></div>`;
+              }
+            } else {
+              prev.classList.add("hidden");
+              prev.innerHTML = "";
+            }
+
+            $("file-decrypt-result").classList.remove("hidden");
+            showToast("檔案還原成功");
+          }
+        } catch (_) {
+          renderAlert(
+            err,
+            fileMode === "encrypt"
+              ? "加密檔案時發生問題，請確認裝置記憶體充足後重試。"
+              : "密碼不正確，或檔案已損毀"
+          );
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      };
+
+      $("btn-file-action").addEventListener("click", runFileAction);
+      $("file-pw").addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && fileMode === "decrypt") runFileAction();
+      });
+
+      $("btn-download-locked").addEventListener("click", () => {
+        if (lockedBlob && lockedFileName) {
+          triggerDownload(lockedBlob, lockedFileName);
+          showToast("已開始下載加密檔案");
+        }
+      });
+
+      $("btn-download-restored").addEventListener("click", () => {
+        if (restoredBlob && restoredMeta) {
+          triggerDownload(restoredBlob, restoredMeta.name);
+          showToast("已開始下載還原檔案");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
